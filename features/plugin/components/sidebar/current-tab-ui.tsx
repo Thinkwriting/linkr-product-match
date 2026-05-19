@@ -81,10 +81,10 @@ export function BasicStatTile({
 }) {
   const t = TILE_TONE[tone];
   return (
-    <div className={`rounded-[8px] px-2.5 py-1.5 ${t.card}`}>
+    <div className={`rounded-[8px] px-2 py-2 text-center ${t.card}`}>
       <p className={`text-[10.5px] ${t.label}`}>{label}</p>
       <p
-        className={`mt-0 truncate text-[13.5px] font-semibold tabular-nums ${t.value}`}
+        className={`mt-0.5 truncate text-[13.5px] font-semibold tabular-nums ${t.value}`}
         title={value}
       >
         {value}
@@ -120,8 +120,9 @@ export function KpiTile({
   );
 }
 
-// 中位数 ↔ 平均数 切换胶囊。与 Web 端博主库信息卡的「中 / 均」开关同款交互，
-// 让用户一眼看出：这个指标的口径是可切换的。
+// 中位数 ↔ 平均数 切换胶囊。视觉降噪版：去掉厚重的实心橘色块，
+// 激活态改为 10% 透明度橘色底 + 橘色文字的精细样式，未激活态为无背景灰字。
+// 让核心数字（如 3.9M / 1.2M）始终保持绝对的视觉焦点，开关只作轻量辅助控件。
 function AggregateToggle({
   value,
   onChange,
@@ -134,7 +135,7 @@ function AggregateToggle({
     { id: "average", label: "均", title: "平均数" },
   ];
   return (
-    <div className="inline-flex shrink-0 rounded-full border border-[#c5c0b1] bg-[#fffefb] p-0.5 text-[10px]">
+    <div className="inline-flex shrink-0 rounded-full bg-[#e3e1da] p-[1.5px] text-[10px]">
       {opts.map((opt) => {
         const active = opt.id === value;
         return (
@@ -146,8 +147,10 @@ function AggregateToggle({
             title={opt.title}
             aria-pressed={active}
             className={cn(
-              "rounded-full px-1.5 py-0.5 transition-colors",
-              active ? "bg-[#ff4f00] text-[#fffefb]" : "text-[#36342e] hover:text-[#201515]",
+              "rounded-full px-1.5 py-0.5 leading-none transition-colors",
+              active
+                ? "bg-[#ff4f00]/10 font-semibold text-[#ff4f00]"
+                : "text-[#8a8678] hover:text-[#54514a]",
             )}
           >
             {opt.label}

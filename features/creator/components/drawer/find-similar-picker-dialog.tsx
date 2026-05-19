@@ -61,7 +61,7 @@ function Body({ creator, onClose }: { creator: Creator; onClose: () => void }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#201515]/26 px-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-[#201515]/26 px-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="find-similar-title"

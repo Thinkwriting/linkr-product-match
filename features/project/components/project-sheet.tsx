@@ -197,19 +197,23 @@ export function ProjectSheet({
           onClose={onClose}
         />
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
-          <div className="space-y-5">
-            <ProjectSheetTabs draft={draft} mode={mode} project={project} />
-            {mode === "edit" && project ? (
-              <p className="px-1 text-[10px] text-[#939084]">
-                创建于 {formatMetaDate(project.createdAt)} · 最近更新{" "}
-                {formatMetaDate(project.updatedAt)}
-              </p>
-            ) : null}
+        {/* 编辑态下，头部已铺平展开整套编辑表单 —— 此处不再渲染「项目概览 / 达人投放」
+            概览 Tab，避免把浏览态的内容堆到编辑界面下方造成上下分层。 */}
+        {!isEditing ? (
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="space-y-5">
+              <ProjectSheetTabs draft={draft} mode={mode} project={project} />
+              {mode === "edit" && project ? (
+                <p className="px-1 text-[10px] text-[#939084]">
+                  创建于 {formatMetaDate(project.createdAt)} · 最近更新{" "}
+                  {formatMetaDate(project.updatedAt)}
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
 
-        <div className="border-t border-[#c5c0b1] bg-[#fffefb] px-6 py-4">
+        <div className="border-t border-[#c5c0b1] bg-[#fffefb] px-6 py-2.5">
           <div className="flex items-center justify-end gap-3">
             <div className="flex gap-2">
               {mode === "edit" && onDelete ? (
@@ -220,7 +224,7 @@ export function ProjectSheet({
                       unstyled
                       type="button"
                       onClick={() => setConfirmingDelete(false)}
-                      className="rounded-lg border border-[#c5c0b1] px-3 py-2.5 text-sm text-[#36342e] transition-colors hover:bg-[#eceae3]"
+                      className="rounded-lg border border-[#c5c0b1] px-3 py-2 text-sm text-[#36342e] transition-colors hover:bg-[#eceae3]"
                     >
                       取消
                     </Button>
@@ -231,7 +235,7 @@ export function ProjectSheet({
                         setConfirmingDelete(false);
                         onDelete();
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#b00020] px-4 py-2.5 text-sm font-semibold text-[#fffefb] transition-colors hover:bg-[#8e0019]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#b00020] px-4 py-2 text-sm font-semibold text-[#fffefb] transition-colors hover:bg-[#8e0019]"
                     >
                       <Trash2 className="h-4 w-4" />
                       确认删除
@@ -244,7 +248,7 @@ export function ProjectSheet({
                     onClick={() => setConfirmingDelete(true)}
                     disabled={!canDelete}
                     title={canDelete ? undefined : "至少需要保留一个项目"}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7c2c5] bg-[#fffefb] px-4 py-2.5 text-sm font-medium text-[#b00020] transition-colors hover:bg-[#fdf2f2] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7c2c5] bg-[#fffefb] px-4 py-2 text-sm font-medium text-[#b00020] transition-colors hover:bg-[#fdf2f2] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" />
                     删除项目
@@ -255,7 +259,7 @@ export function ProjectSheet({
                   unstyled
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-[#c5c0b1] px-4 py-2.5 text-sm text-[#36342e] transition-colors hover:bg-[#eceae3]"
+                  className="rounded-lg border border-[#c5c0b1] px-4 py-2 text-sm text-[#36342e] transition-colors hover:bg-[#eceae3]"
                 >
                   取消
                 </Button>
@@ -264,7 +268,7 @@ export function ProjectSheet({
                 unstyled
                 type="button"
                 onClick={handleSubmit}
-                className="rounded-lg bg-[#201515] px-4 py-2.5 text-sm font-medium text-[#fffefb] transition-colors hover:bg-[#201515]"
+                className="rounded-lg bg-[#201515] px-4 py-2 text-sm font-medium text-[#fffefb] transition-colors hover:bg-[#201515]"
               >
                 {mode === "create" ? "创建项目" : "保存项目"}
               </Button>

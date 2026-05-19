@@ -15,8 +15,12 @@ import { T } from "../../data/tokens";
  */
 export interface InlineChipProps {
   label: string;
-  /** Marks user-customized state — e.g. brandMode === 'manual' && brands.length > 0. */
-  active: boolean;
+  /**
+   * Marks user-customized state — e.g. brandMode === 'manual' && brands.length > 0.
+   * Kept on the props contract for callers, but the 米灰 slot trigger no longer
+   * shifts color on customization (the open state is the only visual change).
+   */
+  active?: boolean;
   /** Optional title attribute — used to surface the full multi-select list on hover. */
   title?: string;
   /** Popover width in px (clamped to the editor host width). */
@@ -35,7 +39,6 @@ export interface InlineChipProps {
 
 export function InlineChip({
   label,
-  active,
   title,
   popoverWidth = 320,
   popoverFillHost = false,
@@ -117,10 +120,11 @@ export function InlineChip({
 
   const portalTarget = typeof document !== "undefined" ? document.body : null;
 
-  // Three-state visual per spec §3.1: default / active(customized) / open.
-  const borderColor = open ? T.terracotta : active ? T.terracotta : T.borderLight;
-  const background = active && !open ? "rgba(255,79,0,0.06)" : "white";
-  const labelColor = active ? T.terracotta : T.charcoal;
+  // 米灰填充槽位 —— 对齐 mock 的 .slot-btn：默认米灰底、无可见边框；hover 加深；
+  // 打开态翻白底并描一圈橘色内描边。active(已自定义) 保留近黑文字、不再变橘。
+  const background = open ? "white" : T.slot;
+  const boxShadow = open ? `inset 0 0 0 1.5px ${T.terracotta}` : undefined;
+  const chevronColor = open ? T.terracotta : T.stone;
 
   return (
     <>
@@ -131,21 +135,20 @@ export function InlineChip({
         title={title}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="mx-[2px] inline-flex items-center gap-1 rounded-[8px] border px-[10px] py-[3px] align-baseline text-[14px] leading-[1.5] transition-colors hover:bg-[--hover-bg]"
+        className="slot-trigger mx-[2px] inline-flex items-center gap-1 rounded-[7px] border-0 px-[9px] py-[2px] align-baseline text-[16.5px] leading-[1.5] font-semibold tracking-[-0.005em] transition-[background,box-shadow] duration-150"
         style={{
-          ["--hover-bg" as string]: T.ivory,
           backgroundColor: background,
-          borderColor,
-          color: labelColor,
+          boxShadow,
+          color: T.nearBlack,
         }}
       >
         <span>{label}</span>
-        <ChevronDown
-          size={11}
-          strokeWidth={2.4}
-          style={{ color: active ? T.terracotta : T.stone }}
-          aria-hidden
-        />
+        <ChevronDown size={11} strokeWidth={2.4} style={{ color: chevronColor }} aria-hidden />
+        <style jsx>{`
+          .slot-trigger:hover {
+            background-color: ${open ? "white" : T.parchment} !important;
+          }
+        `}</style>
       </Button>
       {open && portalTarget
         ? createPortal(

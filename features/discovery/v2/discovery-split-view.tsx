@@ -57,6 +57,8 @@ interface UserMessage {
   productUrl: string | null;
   productTitle: string | null;
   freeText: string;
+  /** 提交时携带的 brief / 附件文件名 —— 用户气泡的「本次搜索条件」会列出。 */
+  attachmentNames: string[];
 }
 
 const DEFAULT_CHAT_CHIPS: ChatChips = {
@@ -80,6 +82,8 @@ export function DiscoverySplitView() {
   const [intent, setIntent] = useState<ChatIntent>("competitor");
   const [chatChips, setChatChips] = useState<ChatChips>(DEFAULT_CHAT_CHIPS);
   const [editorState, setEditorState] = useState<StructuredEditorState>(DEFAULT_EDITOR_STATE);
+  // 附件 / brief —— intake 阶段由这一层持有,提交时写进 UserMessage 供对话气泡展示。
+  const [attachments, setAttachments] = useState<File[]>([]);
 
   // Shared: agent run state
   const [runState, setRunState] = useState<RunState>("idle");
@@ -209,6 +213,7 @@ export function DiscoverySplitView() {
       productUrl: product?.url ?? null,
       productTitle: product?.title ?? null,
       freeText,
+      attachmentNames: attachments.map((f) => f.name),
     };
 
     void (async () => {
@@ -253,7 +258,7 @@ export function DiscoverySplitView() {
         intakeInFlightRef.current = false;
       }
     })();
-  }, [editorState, intent, runState, runStreamingAgent]);
+  }, [attachments, editorState, intent, runState, runStreamingAgent]);
 
   // 确认屏「确定」—— 记录用户的场景 / 竞品选择,再跑 agent。
   const handleConfirmComplete = useCallback(
@@ -299,7 +304,7 @@ export function DiscoverySplitView() {
     void (async () => {
       try {
         await runStreamingAgent(
-          { productUrl: null, productTitle: null, freeText: text },
+          { productUrl: null, productTitle: null, freeText: text, attachmentNames: [] },
           true,
           parsedBrief,
         );
@@ -438,6 +443,7 @@ export function DiscoverySplitView() {
       productUrl: null,
       productTitle: null,
       freeText: `找相似：${payload.seedName} (${payload.seedHandle})`,
+      attachmentNames: [],
     });
     setChatChips((prev) =>
       prev.platform === payload.platform
@@ -550,6 +556,8 @@ export function DiscoverySplitView() {
                     onEditorChange={setEditorState}
                     chips={chatChips}
                     onChipsChange={handleChipsChange}
+                    attachments={attachments}
+                    onAttachmentsChange={setAttachments}
                     onSubmit={handleIntakeSubmit}
                     disabled={isWorking}
                   />
@@ -577,6 +585,7 @@ export function DiscoverySplitView() {
                   ref={consoleRef}
                   status={isWorking ? "thinking" : "ready"}
                   userMessage={userMessage}
+                  chips={chatChips}
                   inputValue={followUpValue}
                   onInputChange={setFollowUpValue}
                   onSubmit={handleFollowUpSubmit}

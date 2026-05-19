@@ -17,6 +17,9 @@ interface InputAreaProps {
   onEditorChange: (next: StructuredEditorState) => void;
   chips: ChatChips;
   onChipsChange: (next: ChatChips) => void;
+  /** 附件由父级持有 —— Agent 对话气泡需要展示提交时带的 brief。 */
+  attachments: File[];
+  onAttachmentsChange: (next: File[]) => void;
   onSubmit: () => void;
   disabled: boolean;
 }
@@ -27,22 +30,23 @@ export function InputArea({
   onEditorChange,
   chips,
   onChipsChange,
+  attachments,
+  onAttachmentsChange,
   onSubmit,
   disabled,
 }: InputAreaProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [focused] = useState(false);
-  const [attachments, setAttachments] = useState<File[]>([]);
 
   function handleFilesSelected(event: React.ChangeEvent<HTMLInputElement>) {
     const files = event.target.files;
     if (!files || files.length === 0) return;
-    setAttachments((prev) => [...prev, ...Array.from(files)]);
+    onAttachmentsChange([...attachments, ...Array.from(files)]);
     event.target.value = "";
   }
 
   function removeAttachment(index: number) {
-    setAttachments((prev) => prev.filter((_, i) => i !== index));
+    onAttachmentsChange(attachments.filter((_, i) => i !== index));
   }
 
   function formatFileSize(bytes: number): string {

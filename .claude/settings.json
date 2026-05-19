@@ -7,7 +7,14 @@
       "Bash(unzip -l \"/Users/meme/Desktop/Linkr 5.0.zip\")",
       "Bash(grep -E \"^[ 0-9]+\\(package\\\\.json|package-lock\\\\.json|HANDOFF\\\\.md|CLAUDE\\\\.md|next\\\\.config\\\\.ts|tsconfig\\\\.json\\)$\")",
       "Bash(awk '$4 !~ /\\\\// {print $4}')",
-      "Bash(grep -v '^$')"
+      "Bash(grep -v '^$')",
+      "Bash(PORT=3003 npm run dev)",
+      "Bash(echo \"started, pid $!\")",
+      "Bash(lsof -ti:3003 -sTCP:LISTEN)",
+      "Bash(kill 64235)",
+      "Bash(lsof -ti:3000 -sTCP:LISTEN)",
+      "Bash(rm -rf .next/dev/logs)",
+      "Bash(echo \"restarted, pid $!\")"
     ]
   },
   "hooks": {

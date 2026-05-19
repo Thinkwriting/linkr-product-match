@@ -14,16 +14,16 @@ interface TimeChipProps {
 }
 
 const TIME_OPTIONS: { days: number; label: string }[] = [
-  { days: 7, label: "近 7 天" },
-  { days: 14, label: "近 14 天" },
-  { days: 30, label: "近 30 天" },
-  { days: 60, label: "近 60 天" },
-  { days: 90, label: "近 90 天" },
+  { days: 90, label: "近 3 个月" },
+  { days: 180, label: "近 6 个月" },
+  { days: 365, label: "近一年" },
   { days: 0, label: "不限时间" },
 ];
 
 function timeChipText(days: number): string {
-  return days === 0 ? "不限时间" : `近 ${days} 天`;
+  const found = TIME_OPTIONS.find((opt) => opt.days === days);
+  if (found) return found.label;
+  return `近 ${days} 天`;
 }
 
 export function TimeChip({ value, defaultDays, onChange }: TimeChipProps) {

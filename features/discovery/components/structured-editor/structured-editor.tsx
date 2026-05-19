@@ -2,10 +2,8 @@
 
 import type { ChatIntent } from "../../chat-types";
 import { T } from "../../data/tokens";
-import { BrandChip } from "./brand-chip";
 import { CategoryChip } from "./category-chip";
-import { FollowerCapChip } from "./follower-cap-chip";
-import { ProductInput } from "./product-input";
+import { TextSlot } from "./text-slot";
 import { TimeChip } from "./time-chip";
 import { DEFAULT_FOLLOWER_CAP, DEFAULT_TIME_DAYS, type StructuredEditorState } from "./types";
 
@@ -19,16 +17,20 @@ interface StructuredEditorProps {
 
 const LABEL_PREFIX = "我的产品：";
 
+const PRODUCT_PLACEHOLDER = "产品类型 / 产品链接";
+const COMPETITOR_PLACEHOLDER = "竞品名称或竞品链接";
+
 /**
- * 结构化输入编辑器 —— 每个维度按自己的「锚点」收字段(见 v2/dimensions.ts)。
+ * 结构化输入编辑器 —— 每个维度按自己的「锚点」(见 v2/dimensions.ts)渲染成
+ * 一句可填空的「Mad Libs」自然语言句子:固定文字 + 行内槽位,让用户像读一句
+ * 话一样补全搜索条件。
  *
- * 每个字段是一个独立区块(FieldRow,行间有分隔线)—— 不用整句解释性文字,
- * 让用户一眼看到「这里有好几个字段可以填」,而不是「填完产品就结束了」。
+ *  - competitor → [品类] · [时间] · [竞品文本]
+ *  - scenario   → [产品文本] · [品类]
+ *  - trending   → [产品文本] · [品类] · [时间]
+ *  - lowFollower→ [品类] · [时间]
  *
- *  - competitor → 对标竞品[必填] · 我的产品[选填] · 时间窗
- *  - scenario   → 我的产品[必填,锚点]
- *  - trending   → 对标品类[必填,可由产品推] · 我的产品[选填] · 时间窗
- *  - lowFollower→ 对标品类[必填] · 我的产品[选填] · 时间窗 · 粉丝量上限
+ * 槽位复用既有控件:[品类] = CategoryChip、[时间] = TimeChip、自由文本 = TextSlot。
  */
 export function StructuredEditor({
   intent,
@@ -37,128 +39,96 @@ export function StructuredEditor({
   onSubmit,
   disabled,
 }: StructuredEditorProps) {
-  const updateProduct = (next: { chip: StructuredEditorState["productChip"]; note: string }) => {
-    onChange({ ...state, productChip: next.chip, productNote: next.note });
-  };
+  const hasProduct = state.productChip !== null || state.productNote.trim().length > 0;
 
-  const updateBrand = (next: {
-    brandMode: StructuredEditorState["brandMode"];
-    brands: string[];
-  }) => {
-    onChange({ ...state, ...next });
-  };
+  const updateCategory = (category: string) => onChange({ ...state, category });
 
   const updateTimeDays = (days: number) => {
     onChange({ ...state, timeDays: { ...state.timeDays, [intent]: days } });
   };
 
-  const updateCategory = (category: string) => onChange({ ...state, category });
-  const updateFollowerCap = (followerCap: number) => onChange({ ...state, followerCap });
+  // [产品文本] —— 直接写 productNote;手动键入即放弃已解析的 productChip。
+  const updateProductNote = (note: string) => {
+    onChange({ ...state, productChip: null, productNote: note });
+  };
 
-  const hasProduct = state.productChip !== null || state.productNote.trim().length > 0;
+  // [竞品文本] —— 单个竞品名/链接;非空即切到手动模式,清空回到自动锚定。
+  const updateCompetitor = (value: string) => {
+    const trimmed = value.trim();
+    onChange({
+      ...state,
+      brands: trimmed ? [value] : [],
+      brandMode: trimmed ? "manual" : "auto",
+    });
+  };
 
-  const productRow = (anchor: boolean) => (
-    <FieldRow label="我的产品" optional={!anchor}>
-      <ProductInput
-        chip={state.productChip}
-        note={state.productNote}
-        onChange={updateProduct}
-        onSubmit={onSubmit}
-        disabled={disabled}
-      />
-    </FieldRow>
+  const categorySlot = (
+    <CategoryChip
+      value={state.category}
+      hasProductFallback={hasProduct}
+      onChange={updateCategory}
+    />
+  );
+
+  const timeSlot = (
+    <TimeChip
+      value={state.timeDays[intent] ?? 90}
+      defaultDays={DEFAULT_TIME_DAYS[intent] ?? 90}
+      onChange={updateTimeDays}
+    />
+  );
+
+  const productSlot = (
+    <TextSlot
+      value={state.productNote}
+      placeholder={PRODUCT_PLACEHOLDER}
+      onChange={updateProductNote}
+      onSubmit={onSubmit}
+      disabled={disabled}
+    />
+  );
+
+  const competitorSlot = (
+    <TextSlot
+      value={state.brands[0] ?? ""}
+      placeholder={COMPETITOR_PLACEHOLDER}
+      onChange={updateCompetitor}
+      onSubmit={onSubmit}
+      disabled={disabled}
+    />
   );
 
   return (
-    <div data-editor-bounds className="divide-y divide-[#f1efe9]">
+    <div
+      data-editor-bounds
+      className="text-[17px] leading-[2.05] tracking-[-0.003em]"
+      style={{ color: T.charcoal }}
+    >
       {intent === "competitor" ? (
-        <>
-          <FieldRow label="对标竞品">
-            <BrandChip brandMode={state.brandMode} brands={state.brands} onChange={updateBrand} />
-          </FieldRow>
-          {productRow(false)}
-          <FieldRow label="时间窗">
-            <TimeChip
-              value={state.timeDays.competitor ?? 90}
-              defaultDays={DEFAULT_TIME_DAYS.competitor ?? 90}
-              onChange={updateTimeDays}
-            />
-          </FieldRow>
-        </>
+        <p>
+          帮我寻找在 {categorySlot} 领域的同款达人，他们 {timeSlot} 的表现，与竞品 {competitorSlot}{" "}
+          非常相似。
+        </p>
       ) : null}
 
-      {intent === "scenario" ? productRow(true) : null}
+      {intent === "scenario" ? (
+        <p>
+          根据我的产品 {productSlot}，结合 {categorySlot}{" "}
+          领域的数据，直接给出能拍出最佳效果的达人类型。
+        </p>
+      ) : null}
 
       {intent === "trending" ? (
-        <>
-          <FieldRow label="对标品类">
-            <CategoryChip
-              value={state.category}
-              hasProductFallback={hasProduct}
-              onChange={updateCategory}
-            />
-          </FieldRow>
-          {productRow(false)}
-          <FieldRow label="时间窗">
-            <TimeChip
-              value={state.timeDays.trending ?? 14}
-              defaultDays={DEFAULT_TIME_DAYS.trending ?? 14}
-              onChange={updateTimeDays}
-            />
-          </FieldRow>
-        </>
+        <p>
+          我想推广 {productSlot}，请帮我寻找 {categorySlot} 领域的爆款达人，表现时间在 {timeSlot}。
+        </p>
       ) : null}
 
       {intent === "lowFollower" ? (
-        <>
-          <FieldRow label="对标品类">
-            <CategoryChip
-              value={state.category}
-              hasProductFallback={hasProduct}
-              onChange={updateCategory}
-            />
-          </FieldRow>
-          {productRow(false)}
-          <FieldRow label="时间窗">
-            <TimeChip
-              value={state.timeDays.lowFollower ?? 14}
-              defaultDays={DEFAULT_TIME_DAYS.lowFollower ?? 14}
-              onChange={updateTimeDays}
-            />
-          </FieldRow>
-          <FieldRow label="粉丝量上限">
-            <FollowerCapChip value={state.followerCap} onChange={updateFollowerCap} />
-          </FieldRow>
-        </>
+        <p>
+          锁定近期爆了的低粉达人，我想找 {categorySlot} 品类，表现时间在 {timeSlot} 的高潜账号。
+        </p>
       ) : null}
-    </div>
-  );
-}
-
-// 单个字段区块 —— 左侧是固定宽度的字段名,右侧是控件。行间分隔线由父容器
-// 的 divide-y 提供,让多个字段读起来是「一组可填项」而非一句话。
-function FieldRow({
-  label,
-  optional,
-  children,
-}: {
-  label: string;
-  optional?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-baseline gap-3 py-2.5">
-      <span className="flex w-[72px] shrink-0 items-baseline gap-1">
-        <span className="text-[12.5px] font-medium" style={{ color: T.charcoal }}>
-          {label}
-        </span>
-        {optional ? (
-          <span className="text-[10px]" style={{ color: T.stone }}>
-            选填
-          </span>
-        ) : null}
-      </span>
-      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

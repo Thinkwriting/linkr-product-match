@@ -76,9 +76,11 @@ export function CurrentTab({
   void onSelectSidebarTab;
 
   return (
-    <div className="space-y-4">
-      {/* 基础信息块 — 最外层最大层级，不加卡片边框 / 背景。 */}
-      <div className="px-1">
+    <div className="space-y-3.5">
+      {/* 基础信息块 — 方案 A 弥散层级卡片：DESIGN §6.5.2 Soft Surface · Variant 1。
+          off-white (#fffdf9) 底 + 暖色三层阴影：贴合投影 + 中距投影 + 大范围环境光，
+          让博主卡明确「浮」在面板最上层，再叠一圈 35% 沙色描边收边。 */}
+      <div className="rounded-[8px] bg-[#fffdf9] p-3 shadow-[0_2px_4px_rgba(32,21,21,0.05),0_8px_20px_-6px_rgba(32,21,21,0.12),0_0_0_1px_rgba(197,192,177,0.35)]">
         <CreatorProfileHeader
           name={creator.name}
           handle={creator.handle}
@@ -96,10 +98,6 @@ export function CurrentTab({
         />
       </div>
 
-      <div className="px-1">
-        <CurrentTabBar value={currentDetailTab} onChange={onChangeCurrentDetailTab} />
-      </div>
-
       {currentDetailTab === "pricing" ? (
         <ContentDataPanel
           creator={creator}
@@ -112,14 +110,20 @@ export function CurrentTab({
           creatorCpm={creatorCpm}
           dataCheckOn={dataCheckOn}
           onToggleDataCheck={onToggleDataCheck}
+          tabBar={<CurrentTabBar value={currentDetailTab} onChange={onChangeCurrentDetailTab} />}
         />
       ) : (
-        <AudiencePanel
-          creator={creator}
-          isUnlocked={isAudienceUnlocked}
-          onUnlock={onUnlockAudience}
-          onOpenWorkspace={onOpenWorkspaceAudience}
-        />
+        <>
+          <div className="px-1">
+            <CurrentTabBar value={currentDetailTab} onChange={onChangeCurrentDetailTab} />
+          </div>
+          <AudiencePanel
+            creator={creator}
+            isUnlocked={isAudienceUnlocked}
+            onUnlock={onUnlockAudience}
+            onOpenWorkspace={onOpenWorkspaceAudience}
+          />
+        </>
       )}
     </div>
   );

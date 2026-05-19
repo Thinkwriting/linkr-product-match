@@ -45,6 +45,8 @@ interface ContentDataPanelProps {
   creatorCpm: string;
   dataCheckOn: boolean;
   onToggleDataCheck: () => void;
+  // 顶部 Tab 分段控件 —— 与全局筛选器整合在同一行内渲染。
+  tabBar: React.ReactNode;
 }
 
 // 中位数 / 平均数 可切换的核心指标。互动率不在此列 —— 它是比率，没有「中位 / 平均」之分。
@@ -76,6 +78,7 @@ export function ContentDataPanel({
   creatorCpm,
   dataCheckOn,
   onToggleDataCheck,
+  tabBar,
 }: ContentDataPanelProps) {
   // 每个可切换指标各自记住「中位数 / 平均数」选择，默认中位数。
   const [aggregates, setAggregates] = useState<Record<AggregableMetric, MetricAggregation>>({
@@ -91,7 +94,10 @@ export function ContentDataPanel({
   const brandMentions = getCreatorBrandMentions(creator);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
+      {/* Tab 分段控件 + 全局筛选器整合：Tab 靠左，「近 N 条 / CPM / 数据透视」靠右。 */}
+      <div className="px-1">{tabBar}</div>
+
       <ScopeControlsRow
         scrapeCount={scrapeCount}
         onChangeScrapeCount={onChangeScrapeCount}
@@ -226,7 +232,11 @@ function ScopeControlsRow({
           onClick={onToggleMetricsRangeMenu}
           aria-haspopup="listbox"
           aria-expanded={metricsRangeMenuOpen}
-          className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#201515] transition-colors hover:text-[#ff4f00]"
+          className={cn(
+            "inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 text-[13px] font-semibold",
+            "text-[#201515] transition-colors hover:bg-[#f1efe9] hover:text-[#ff4f00]",
+            metricsRangeMenuOpen && "bg-[#f1efe9]",
+          )}
         >
           <span>近 {scrapeCount} 条</span>
           <ChevronDown
@@ -239,7 +249,7 @@ function ScopeControlsRow({
         {metricsRangeMenuOpen ? (
           <div
             role="listbox"
-            className="absolute top-full left-0 z-30 mt-1 w-[108px] overflow-hidden rounded-[8px] border border-[#c5c0b1] bg-[#fffefb] shadow-[0_8px_20px_-12px_rgba(20,20,19,0.32)]"
+            className="absolute top-full left-0 z-30 mt-1.5 w-[100px] overflow-hidden rounded-[8px] border border-[#c5c0b1] bg-[#fffefb] p-1 shadow-[0_8px_20px_-12px_rgba(20,20,19,0.32)]"
           >
             {SCRAPE_COUNT_OPTIONS.map((opt) => (
               <Button
@@ -253,7 +263,7 @@ function ScopeControlsRow({
                   onToggleMetricsRangeMenu();
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between px-2.5 py-1.5 text-[11px] transition-colors hover:bg-[#eceae3]",
+                  "flex w-full items-center justify-between rounded-[5px] px-2 py-1 text-[11px] transition-colors hover:bg-[#f1efe9]",
                   opt === scrapeCount ? "font-semibold text-[#ff4f00]" : "text-[#36342e]",
                 )}
               >
@@ -265,12 +275,10 @@ function ScopeControlsRow({
         ) : null}
       </div>
 
-      <span aria-hidden className="text-[#b5b2aa]">
-        ·
-      </span>
-      <span className="text-[12px] font-medium text-[#36342e]">CPM {creatorCpm}</span>
+      <span aria-hidden className="h-3 w-px bg-[#e3ddcd]" />
+      <span className="text-[12px] font-medium text-[#54514a]">CPM {creatorCpm}</span>
 
-      <div className="ml-auto flex items-center gap-1 text-[12px] font-medium text-[#36342e]">
+      <div className="ml-auto flex items-center gap-1 text-[12px] font-medium text-[#54514a]">
         <span>数据透视</span>
         <span className="group/tip relative inline-flex">
           <CircleHelp className="h-3.5 w-3.5 cursor-help text-[#b5b2aa] transition-colors hover:text-[#939084]" />

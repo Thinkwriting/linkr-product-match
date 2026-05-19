@@ -20,10 +20,14 @@ interface Diagnostics {
   stabilityText: string;
 }
 
-// 仅走 Linkr 暖色系：橙 / 暖近黑 / 暖中灰 / 沙色，不引入冷蓝、草绿、玫红。
+// 配色全部从 docs/DESIGN.md 的核心 token `#ff4f00` 延伸：同一暖橘色系按明度拉开三档，
+// 不引入冷蓝 / 草绿 / 玫红。播放 = 品牌橙（折线），点赞 = 亮调杏橘，评论 = 深调陶土。
 const PLAYS_COLOR = "#ff4f00";
-const LIKES_COLOR = "#3a3431";
-const COMMENTS_COLOR = "#7a6e5c";
+const LIKES_COLOR = "#ffb38a";
+const COMMENTS_COLOR = "#c4632e";
+// 点赞 / 评论由堆叠改为并排双柱：BAR_GAP 两柱间隙，MIN_BAR_H 让极小值仍留可见高度。
+const BAR_GAP = 2;
+const MIN_BAR_H = 3;
 
 export function SampleTrafficChart({
   creator,
@@ -73,9 +77,12 @@ function MiniTrafficChart({ samples }: { samples: SamplePoint[] }) {
   const innerH = height - pad.top - pad.bottom;
 
   const playsMax = niceCeil(Math.max(...samples.map((s) => s.plays), 1));
-  const engagementMax = niceCeil(Math.max(...samples.map((s) => s.likes + s.comments), 1));
+  // 双柱并排、不再堆叠：纵轴取「点赞 / 评论」单项最大值，两柱同刻度才能直接比高低。
+  const engagementMax = niceCeil(Math.max(...samples.map((s) => Math.max(s.likes, s.comments)), 1));
   const slot = innerW / samples.length;
-  const barW = Math.max(3, Math.min(12, slot * 0.42));
+  // 一个槽位并排放「点赞 + 评论」两根细柱，pairW 是这一对的总宽。
+  const pairW = Math.max(7, Math.min(16, slot * 0.52));
+  const barW = (pairW - BAR_GAP) / 2;
 
   const yPlays = (v: number) => pad.top + innerH - (v / playsMax) * innerH;
   const xCenter = (i: number) => pad.left + slot * i + slot / 2;
@@ -124,30 +131,43 @@ function MiniTrafficChart({ samples }: { samples: SamplePoint[] }) {
 
         <line x1={pad.left} x2={width - pad.right} y1={baselineY} y2={baselineY} stroke="#eceae3" />
 
+        {/* 渐变面积先铺底，双柱再压在其上，柱体边缘更干净。 */}
+        {areaPath && <path d={areaPath} fill="url(#miniPlaysArea)" />}
+
         {samples.map((p, i) => {
           const cx = xCenter(i);
-          const x = cx - barW / 2;
-          const likesH = (p.likes / engagementMax) * innerH * 0.85;
-          const commentsH = (p.comments / engagementMax) * innerH * 0.85;
-          const yLikes = baselineY - likesH;
-          const yComments = yLikes - commentsH;
+          const groupLeft = cx - pairW / 2;
+          const likesH = Math.max(
+            p.likes > 0 ? MIN_BAR_H : 0,
+            (p.likes / engagementMax) * innerH * 0.85,
+          );
+          const commentsH = Math.max(
+            p.comments > 0 ? MIN_BAR_H : 0,
+            (p.comments / engagementMax) * innerH * 0.85,
+          );
           const active = i === hoverIndex;
           return (
             <g key={p.id} opacity={hoverIndex === null || active ? 1 : 0.45}>
-              <rect x={x} y={yLikes} width={barW} height={likesH} fill={LIKES_COLOR} rx={1.5} />
               <rect
-                x={x}
-                y={yComments}
+                x={groupLeft}
+                y={baselineY - likesH}
+                width={barW}
+                height={likesH}
+                fill={LIKES_COLOR}
+                rx={1.6}
+              />
+              <rect
+                x={groupLeft + barW + BAR_GAP}
+                y={baselineY - commentsH}
                 width={barW}
                 height={commentsH}
                 fill={COMMENTS_COLOR}
-                rx={1.5}
+                rx={1.6}
               />
             </g>
           );
         })}
 
-        {areaPath && <path d={areaPath} fill="url(#miniPlaysArea)" />}
         <path d={linePath} fill="none" stroke={PLAYS_COLOR} strokeWidth={1.6} />
         {samples.map((p, i) => (
           <circle

@@ -1,13 +1,15 @@
 "use client";
 
 import { Mail, Search, Target } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
 
 import {
   AddPlacementDialog,
   type AddPlacementCreatorPrefill,
 } from "@/features/outreach/components/add-placement-dialog";
 import { Button } from "@/components/ui/button";
+import { useCreatorProfile } from "@/features/creator/components/creator-profile-context";
 import type { Creator } from "@/types/api";
 
 import { FindSimilarPickerDialog } from "./find-similar-picker-dialog";
@@ -27,6 +29,22 @@ interface Props {
 export function HeaderActions({ creator, rightSlot }: Props) {
   const [addOpen, setAddOpen] = useState(false);
   const [similarOpen, setSimilarOpen] = useState(false);
+  const router = useRouter();
+  const { closeCreatorProfile } = useCreatorProfile();
+
+  // 「发起建联」：关闭抽屉 → 跳转收件箱 → 直接进入对该博主的邮件编辑模式。
+  // 收件箱通过 ?compose=1&handle=&name= 渲染 InboxComposePane（见 inbox-tab.tsx）。
+  const startOutreach = useCallback(() => {
+    const handle = creator.handle.startsWith("@") ? creator.handle : `@${creator.handle}`;
+    const params = new URLSearchParams({
+      tab: "inbox",
+      compose: "1",
+      handle,
+      name: creator.name,
+    });
+    closeCreatorProfile();
+    router.push(`/workspace/outreach?${params.toString()}`);
+  }, [creator.handle, creator.name, closeCreatorProfile, router]);
 
   const prefill: AddPlacementCreatorPrefill = {
     creatorHandle: creator.handle,
@@ -41,7 +59,7 @@ export function HeaderActions({ creator, rightSlot }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <ActionPrimary>
+      <ActionPrimary onClick={startOutreach}>
         <Mail className="h-3.5 w-3.5" /> 发起建联
       </ActionPrimary>
       <ActionSecondary onClick={() => setSimilarOpen(true)} ariaLabel="找相似">
@@ -61,11 +79,12 @@ export function HeaderActions({ creator, rightSlot }: Props) {
   );
 }
 
-function ActionPrimary({ children }: { children: React.ReactNode }) {
+function ActionPrimary({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
   return (
     <Button
       unstyled
       type="button"
+      onClick={onClick}
       className="inline-flex items-center gap-1.5 rounded-full bg-[#ff4f00] px-3 py-1.5 text-[12px] font-semibold text-[#fffefb] transition-colors hover:bg-[#ff4f00]"
     >
       {children}

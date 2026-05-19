@@ -1,6 +1,6 @@
 "use client";
 
-import { Megaphone, Users } from "lucide-react";
+import { Gauge, Users } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,14 +13,15 @@ import { ProjectSheetCampaignTab } from "@/features/project/components/project-s
 import { ProjectSheetPlacementTab } from "@/features/project/components/project-sheet-placement-tab";
 import { cn } from "@/lib/utils";
 
-// 项目抽屉的分栏区 —— 营销方案 / 达人投放 两个 Tab。
-// 「营销方案」展示由博主发现自动回填的目标市场 / 平台 / 受众 / 卖点；
+// 项目抽屉的分栏区 —— 项目概览 / 达人投放 两个 Tab。
+// 「项目概览」上半是项目进展（时间 / 产出 / 质量 / 即将发生），下半是方案要点
+// （由博主发现回填的目标市场 / 平台 / 受众 / 卖点）；
 // 「达人投放」展示项目里已合作的达人名单。产品信息已上移到顶部项目信息区。
 
 type TabId = "campaign" | "placement";
 
 const TABS = [
-  { id: "campaign", label: "营销方案", Icon: Megaphone },
+  { id: "campaign", label: "项目概览", Icon: Gauge },
   { id: "placement", label: "达人投放", Icon: Users },
 ] as const;
 
@@ -64,7 +65,7 @@ export function ProjectSheetTabs({
 
       <div className="pt-4">
         {tab === "campaign" ? (
-          <ProjectSheetCampaignTab draft={draft} />
+          <ProjectSheetCampaignTab draft={draft} mode={mode} project={project} />
         ) : (
           <ProjectSheetPlacementTab mode={mode} project={project} />
         )}

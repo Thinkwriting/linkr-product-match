@@ -4,6 +4,13 @@ import { ArrowUp, Loader2 } from "lucide-react";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { ChatChips } from "../chat-types";
+import {
+  PLATFORM_LABEL,
+  summarizeCountries,
+  summarizeLanguages,
+  summarizeRange,
+} from "../data/chat-chips";
 import { ProjectSwitcher } from "./project-switcher";
 import { SeedSourcePanel } from "./seed-source-panel";
 import type { SeedDescriptor } from "./lib/seed-pool";
@@ -27,11 +34,15 @@ interface UserMessage {
   productUrl: string | null;
   productTitle: string | null;
   freeText: string;
+  /** 提交时携带的 brief / 附件文件名。空数组 → 不渲染附件行。 */
+  attachmentNames: string[];
 }
 
 interface Props {
   status: ConsoleStatus;
   userMessage: UserMessage | null;
+  /** intake 提交时的筛选条件 —— 用户气泡的「本次搜索条件」据此渲染。 */
+  chips: ChatChips;
   inputValue: string;
   onInputChange: (v: string) => void;
   onSubmit: () => void;
@@ -58,6 +69,7 @@ export const AgentConsole = forwardRef<AgentConsoleHandle, Props>(function Agent
   {
     status,
     userMessage,
+    chips,
     inputValue,
     onInputChange,
     onSubmit,
@@ -176,7 +188,7 @@ export const AgentConsole = forwardRef<AgentConsoleHandle, Props>(function Agent
 
       {/* ─── Stream ─────────────────────────────────────── */}
       <div className="hide-scrollbar flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-5 py-5">
-        {userMessage && <UserBubble message={userMessage} />}
+        {userMessage && <UserBubble message={userMessage} chips={chips} />}
 
         <div ref={stepsRef} className="flex flex-col gap-2.5" />
 
@@ -232,12 +244,22 @@ export const AgentConsole = forwardRef<AgentConsoleHandle, Props>(function Agent
   );
 });
 
-function UserBubble({ message }: { message: UserMessage }) {
+function UserBubble({ message, chips }: { message: UserMessage; chips: ChatChips }) {
   // freeText is the full serialized prompt fed to the agent flow — it
   // already contains "我的产品：<url>" so the LLM sees one canonical input.
   // The bubble shows the product as a chip above, so we strip that line out
   // of the visible text to avoid the URL appearing twice.
   const visibleText = stripProductLine(message.freeText);
+
+  // 「本次搜索条件」—— 把整个提交框里的 chip 条件一并写进对话气泡。
+  const metaRows: [string, string][] = [
+    ["平台", PLATFORM_LABEL[chips.platform]],
+    ["国家 / 地区", summarizeCountries(chips.countries)],
+    ["语言", summarizeLanguages(chips.languages)],
+    ["粉丝量", summarizeRange(chips.followers)],
+    ["平均播放量", summarizeRange(chips.views)],
+  ];
+
   return (
     <div className="user-msg max-w-[92%] self-end rounded-[8px_8px_2px_8px] bg-[#fff1e8] px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-[#201515]">
       {message.productUrl && (
@@ -250,6 +272,24 @@ function UserBubble({ message }: { message: UserMessage }) {
         </>
       )}
       {visibleText && <div className="mt-1">{visibleText}</div>}
+
+      <div className="mt-[9px] flex flex-col gap-1 border-t border-[rgba(255,79,0,0.16)] pt-2">
+        <div className="text-[10px] font-bold tracking-[0.06em] text-[#939084]">本次搜索条件</div>
+        {metaRows.map(([k, v]) => (
+          <div key={k} className="flex gap-2 text-[11.5px] leading-[1.5]">
+            <span className="w-16 shrink-0 text-[#939084]">{k}</span>
+            <span className="min-w-0 font-medium break-words text-[#201515]">{v}</span>
+          </div>
+        ))}
+        {message.attachmentNames.length > 0 ? (
+          <div className="flex gap-2 text-[11.5px] leading-[1.5]">
+            <span className="w-16 shrink-0 text-[#939084]">brief / 附件</span>
+            <span className="min-w-0 font-medium break-words text-[#201515]">
+              {message.attachmentNames.join("、")}
+            </span>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

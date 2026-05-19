@@ -6,6 +6,7 @@ import { ExternalLink, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useCreatorProfile } from "@/features/creator/components/creator-profile-context";
+import { InboxComposePane } from "@/features/outreach/components/inbox-compose-pane";
 import { InboxReplyComposer } from "@/features/outreach/components/inbox-reply-composer";
 import { EmailSettingsDrawer } from "@/features/outreach/components/mailbar/email-settings-drawer";
 import { InboxMailbar } from "@/features/outreach/components/mailbar/inbox-mailbar";
@@ -30,6 +31,9 @@ export function InboxTab() {
 
   // 从 ?handle=... 跳转进来时优先选中对应博主的 thread。
   const handleParam = searchParams.get("handle");
+  // 「发起建联」带 ?compose=1&handle=&name= 进来：直接进入新建邮件编辑模式。
+  const isCompose = searchParams.get("compose") === "1";
+  const composeName = searchParams.get("name");
   const handleThreadId = handleParam
     ? (INBOX_THREADS.find((t) => t.handle === handleParam)?.id ?? null)
     : null;
@@ -40,9 +44,15 @@ export function InboxTab() {
   if (selection.lastHandle !== handleParam) {
     setSelection({ override: null, lastHandle: handleParam });
   }
-  const active = selection.override ?? handleThreadId ?? INBOX_THREADS[0]?.id ?? null;
+  // compose 模式下默认展示新建面板；点列表里的 thread 后（override 非 null）切走。
+  const showCompose = isCompose && selection.override === null;
+  const active = showCompose
+    ? null
+    : (selection.override ?? handleThreadId ?? INBOX_THREADS[0]?.id ?? null);
   const setActive = (id: number) =>
     setSelection((prev) => ({ override: id, lastHandle: prev.lastHandle }));
+  const backToCompose = () =>
+    setSelection((prev) => ({ override: null, lastHandle: prev.lastHandle }));
   const activeThread = INBOX_THREADS.find((t) => t.id === active);
 
   return (
@@ -61,7 +71,15 @@ export function InboxTab() {
                 />
               </div>
             </div>
-            {INBOX_THREADS.length === 0 ? (
+            {isCompose ? (
+              <ComposeListRow
+                name={composeName ?? handleParam?.replace(/^@/, "") ?? "新博主"}
+                handle={handleParam ?? "新博主"}
+                active={showCompose}
+                onClick={backToCompose}
+              />
+            ) : null}
+            {INBOX_THREADS.length === 0 && !isCompose ? (
               <div className="px-4 py-8 text-center text-sm text-[#939084]">暂无邮件对话</div>
             ) : (
               INBOX_THREADS.map((t) => (
@@ -136,7 +154,9 @@ export function InboxTab() {
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col bg-[#fffefb]">
-            {activeThread ? (
+            {showCompose ? (
+              <InboxComposePane handle={handleParam} name={composeName} />
+            ) : activeThread ? (
               <>
                 <div className="flex items-center justify-between border-b border-[#c5c0b1] px-5 py-3">
                   <div>
@@ -192,5 +212,61 @@ export function InboxTab() {
 
       <EmailSettingsDrawer open={settingsOpen} onClose={closeSettings} settings={settings} />
     </>
+  );
+}
+
+// 「发起建联」跳转进来后，在 thread 列表顶部置顶的新建邮件草稿行。
+// 点击其它 thread 会切走 compose 面板，点此行可切回。
+function ComposeListRow({
+  name,
+  handle,
+  active,
+  onClick,
+}: {
+  name: string;
+  handle: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const avatar = (name.trim()[0] ?? "?").toUpperCase();
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      aria-pressed={active}
+      className={cn(
+        "relative w-full cursor-pointer border-b border-b-[#eceae3] px-4 py-3 text-left transition-colors outline-none focus-visible:bg-[#fff7f4] focus-visible:ring-2 focus-visible:ring-[#ff4f00]/25",
+        active ? "bg-[#fff7f4]" : "hover:bg-[#eceae3]",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-2 bottom-2 left-0 w-0.5 rounded-r-full transition-colors",
+          active ? "bg-[#ff4f00]" : "bg-transparent",
+        )}
+      />
+      <div className="flex items-start gap-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ff4f00] text-xs font-semibold text-[#fffefb]">
+          {avatar}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-1">
+            <span className="truncate text-sm font-semibold text-[#201515]">{handle}</span>
+            <span className="shrink-0 rounded-full bg-[#fff7f4] px-1.5 py-0.5 text-[10px] text-[#ff4f00]">
+              新建联
+            </span>
+          </div>
+          <div className="mt-1 truncate text-xs text-[#939084]">撰写建联邮件…</div>
+        </div>
+      </div>
+    </div>
   );
 }
