@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 import { CreatorOverridesProvider } from "@/features/creator/components/creator-overrides-context";
 import { CreatorProfileProvider } from "@/features/creator/components/creator-profile-context";
@@ -61,7 +61,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                     )}
                   >
                     {!isDiscovery && !isOutreach ? (
-                      <WorkspaceProjectBar pathname={pathname} />
+                      <Suspense><WorkspaceProjectBar pathname={pathname} /></Suspense>
                     ) : null}
                     {children}
                   </main>
